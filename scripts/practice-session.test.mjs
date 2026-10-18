@@ -94,3 +94,74 @@ test("kanji data includes the lesson 4 to 7 study sets", () => {
     );
   }
 });
+
+test("kanji compound examples for lessons 8 to 11 come from the lesson slides", () => {
+  const slideExamples = {
+    8: {
+      家: ["大家", "家族"],
+      族: ["家族", "族長"],
+      父: ["お父さん", "父母"],
+      母: ["お母さん", "父母", "母国語"],
+      兄: ["お兄さん", "兄弟"],
+      弟: ["弟さん", "兄弟"],
+      姉: ["お姉さん", "姉妹"],
+      妹: ["妹さん", "姉妹"],
+      犬: ["犬"],
+      高: ["高校", "高校生"],
+      短: ["短い", "短大"],
+      長: ["長い", "族長", "社長", "学長", "校長"]
+    },
+    9: {
+      好: ["好き", "大好き", "大好物"],
+      歌: ["歌", "歌う", "国歌", "短歌"],
+      音: ["音", "音読み", "音楽"],
+      楽: ["楽しい", "音楽"],
+      車: ["車"],
+      映: ["映画"],
+      画: ["映画", "計画", "画家"],
+      旅: ["旅", "旅行", "一人旅"],
+      海: ["海", "海水", "日本海", "海外"],
+      外: ["家の外", "外国", "外国語", "外国人", "社外", "海外"]
+    },
+    10: {
+      駅: ["駅", "駅長"],
+      上: ["上", "上京", "上下"],
+      下: ["下", "下車", "上下"],
+      地: ["土地", "地下", "地図"],
+      図: ["地図", "図", "図書館"],
+      館: ["図書館", "旅館", "会館", "映画館"],
+      右: ["右"],
+      左: ["左", "左右"],
+      道: ["道", "書道", "国道", "車道"]
+    },
+    11: {
+      起: ["起きる", "起こす"],
+      歩: ["歩く", "歩行", "一歩"],
+      乗: ["乗る", "乗せる", "乗車"],
+      始: ["始める", "始まる", "始終"],
+      終: ["終わる", "終える", "始終"],
+      勉: ["勉強", "勉学"],
+      強: ["強い", "勉強"],
+      朝: ["朝", "朝食", "今朝", "毎朝"],
+      昼: ["昼", "昼食", "昼間"],
+      夜: ["夜", "夜道", "夜会", "夜間"]
+    }
+  };
+
+  for (const [lesson, characters] of Object.entries(slideExamples)) {
+    const result = getKanjiCompoundWords(initialVocabulary, {
+      category: "kanji",
+      kanjiMode: "compounds",
+      lesson: [`Bài ${lesson}`],
+      query: ""
+    });
+    const groups = Map.groupBy(result, word => word.kanjiSource);
+
+    for (const [character, allowedWords] of Object.entries(characters)) {
+      const actualWords = groups.get(character)?.map(word => word.japanese) || [];
+      assert.ok(actualWords.length >= 1, `missing examples for ${character}`);
+      assert.ok(actualWords.length <= 3, `too many examples for ${character}`);
+      assert.ok(actualWords.every(word => allowedWords.includes(word)), `${character} has an off-slide example`);
+    }
+  }
+});
