@@ -7,6 +7,7 @@ import { DAILY_QUIZ_SIZE } from "./store.js";
 import { FlashcardQueue } from "./flashcardQueue.js";
 import { getKanjiCompoundWords } from "./kanjiStudy.js";
 import { normalize } from "../utils/dom.js";
+import { selectedCategories } from "../utils/categoryFilters.js";
 
 function shuffle(items) {
   const shuffled = [...items];
@@ -31,7 +32,7 @@ export class PracticeSession {
     this.flashcardQueue = new FlashcardQueue([]);
     this.flashcardTotal = 0;
     this.flashcardCompleted = false;
-    this.filters = { category: "all", kanjiMode: "single", lesson: "Tất cả", query: "", wordLimit: Number(store.getState().practiceWordLimit) || 0 };
+    this.filters = { category: [], kanjiMode: "single", lesson: "Tất cả", query: "", wordLimit: Number(store.getState().practiceWordLimit) || 0 };
     this.refreshWordPool();
     this.resetFlashcardSession();
   }
@@ -80,10 +81,21 @@ export class PracticeSession {
   }
 
   getFilteredWords() {
-    if (this.filters.category === "kanji" && this.filters.kanjiMode === "compounds") return getKanjiCompoundWords(this.store.getWords(), this.filters);
+    const words = this.store.getWords();
+    const categories = selectedCategories(this.filters.category);
+    const useKanjiCompounds = categories.includes("kanji") && this.filters.kanjiMode === "compounds";
     const selectedLessons = new Set(Array.isArray(this.filters.lesson) ? this.filters.lesson : this.filters.lesson && this.filters.lesson !== "Tất cả" ? [this.filters.lesson] : []);
     const query = normalize(this.filters.query);
-    return this.store.getWords().filter(word => (this.filters.category === "all" || word.category === this.filters.category) && (!selectedLessons.size || selectedLessons.has(`Bài ${word.lesson}`)) && normalize(word.japanese + " " + word.kana + " " + word.romaji + " " + word.meaning).includes(query));
+    const filtered = words.filter(word =>
+      (!categories.length || categories.includes(word.category)) &&
+      (!useKanjiCompounds || word.category !== "kanji") &&
+      (!selectedLessons.size || selectedLessons.has(`Bài ${word.lesson}`)) &&
+      normalize(word.japanese + " " + word.kana + " " + word.romaji + " " + word.meaning).includes(query)
+    );
+    if (!useKanjiCompounds) return filtered;
+    const selectedIds = new Set(filtered.map(word => word.id));
+    const compounds = getKanjiCompoundWords(words, this.filters);
+    return [...filtered, ...compounds.filter(word => !selectedIds.has(word.id))];
   }
 
   getFilteredCount() {

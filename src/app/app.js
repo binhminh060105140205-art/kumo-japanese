@@ -9,12 +9,13 @@ import { createStore } from "./store.js";
 import { PracticeSession } from "./practiceSession.js";
 import { $, $$, normalize } from "../utils/dom.js";
 import { speakJapanese } from "../services/speech.js";
+import { toggleCategory } from "../utils/categoryFilters.js";
 
 export function createApp(root) {
   const store = createStore();
   const router = createRouter(render);
   const practice = new PracticeSession(store);
-  const ui = { libraryQuery: "", libraryFilter: "Tất cả", libraryCategory: "all", practice: { query: "", lesson: [], category: "all", kanjiMode: "single", wordLimit: Number(store.getState().practiceWordLimit) || 0 }, toastTimer: null };
+  const ui = { libraryQuery: "", libraryFilter: "Tất cả", libraryCategory: [], practice: { query: "", lesson: [], category: [], kanjiMode: "single", wordLimit: Number(store.getState().practiceWordLimit) || 0 }, toastTimer: null };
 
   function getScreen() {
     const view = router.getCurrentView();
@@ -120,7 +121,7 @@ export function createApp(root) {
     const practiceFilter = event.target.closest("[data-practice-filter]");
     if (practiceFilter) {
       if (practiceFilter.dataset.practiceFilter === "category") {
-        ui.practice.category = practiceFilter.dataset.value;
+        ui.practice.category = toggleCategory(ui.practice.category, practiceFilter.dataset.value);
       } else if (practiceFilter.dataset.practiceFilter === "wordLimit") {
         ui.practice.wordLimit = Number(practiceFilter.dataset.value) || 0;
         practice.setFilters(ui.practice);
@@ -142,7 +143,7 @@ export function createApp(root) {
     if (filter) { ui.libraryFilter = filter.dataset.filter; render(); return; }
 
     const category = event.target.closest("[data-category]");
-    if (category) { ui.libraryCategory = category.dataset.category; render(); return; }
+    if (category) { ui.libraryCategory = toggleCategory(ui.libraryCategory, category.dataset.category); render(); return; }
 
     const speaker = event.target.closest("[data-speak]");
     if (speaker) { speakJapanese(speaker.dataset.speak, store.getState().soundEnabled); return; }
